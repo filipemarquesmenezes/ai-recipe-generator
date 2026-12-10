@@ -16,7 +16,7 @@ const bedrockDataSource = backend.data.resources.graphqlApi.addHttpDataSource(
   "https://bedrock-runtime.us-east-2.amazonaws.com",
   {
     authorizationConfig: {
-      signingRegion: "us-east-1",
+      signingRegion: "us-east-2",
       signingServiceName: "bedrock",
     },
   }
