@@ -6,7 +6,15 @@
   },
   "deploy": {
     "install": "npm ci",
-    "build": "npm run build",
-    "output_directory": "dist"
+    // Runs `npm run build` (the Vite site), then packages server/index.mjs:
+    // requests under /api go to the server, everything else is served from dist/.
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir dist",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Recipe AI",
+      "emailAndPassword": { "enabled": true, "requireEmailVerification": true }
+    }
   }
 }

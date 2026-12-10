@@ -1,19 +1,26 @@
 import { useState, type FormEvent } from "react";
-import { Loader, Placeholder } from "@aws-amplify/ui-react";
 import "./App.css";
-import { Amplify } from "aws-amplify";
-import type { Schema } from "../amplify/data/resource";
-import { generateClient } from "aws-amplify/data";
-import outputs from "../amplify_outputs.json";
-import "@aws-amplify/ui-react/styles.css";
-
-Amplify.configure(outputs);
-
-const amplifyClient = generateClient<Schema>({
-  authMode: "userPool",
-});
+import { AuthGate } from "./AuthGate";
 
 function App() {
+  return (
+    <AuthGate>
+      {(user, signOut) => (
+        <>
+          <div className="user-bar">
+            <span>{user.email}</span>
+            <button type="button" className="link-button" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
+          <RecipeGenerator />
+        </>
+      )}
+    </AuthGate>
+  );
+}
+
+function RecipeGenerator() {
   const [result, setResult] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
@@ -22,16 +29,15 @@ function App() {
     setLoading(true);
     try {
       const formData = new FormData(event.currentTarget);
-      const { data, errors } = await amplifyClient.queries.askBedrock({
-        ingredients: [formData.get("ingredients")?.toString() || ""],
+      const response = await fetch("/api/recipe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ingredients: formData.get("ingredients")?.toString() || "" }),
       });
-      if (!errors) {
-        setResult(data?.body || "No data returned");
-      } else {
-        console.log(errors);
-      }
-    } catch (e) {
-      alert(`An error occurred: ${e}`);
+      const data = (await response.json().catch(() => ({}))) as { body?: string; error?: string };
+      setResult(data.body || data.error || "No data returned");
+    } catch {
+      setResult("Can't reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -69,10 +75,10 @@ function App() {
         {loading ? (
           <div className="loader-container">
             <p>Loading...</p>
-            <Loader size="large" />
-            <Placeholder size="large" />
-            <Placeholder size="large" />
-            <Placeholder size="large" />
+            <div className="spinner" aria-hidden="true" />
+            <div className="placeholder" />
+            <div className="placeholder" />
+            <div className="placeholder" />
           </div>
         ) : (
           result && <p className="result">{result}</p>
